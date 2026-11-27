@@ -50,8 +50,8 @@ public:
     cv::Mat getRvec(){return r_vec;}
     cv::Mat getRmat(){return r_mat;}
 
-    bool solve( const std::vector<cv::Point3f> & obj_points,
-                const std::vector<cv::Point2f> & armor_points);
+    bool solve( const std::vector<cv::Point2f> & armor_points, 
+                const std::vector<cv::Point3f> & obj_points = object_points);
     bool vec2mat(const cv::Mat & rvec);
     bool mat2euler(const cv::Mat & rmat);
     bool vec2euler();

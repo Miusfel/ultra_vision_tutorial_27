@@ -3,7 +3,8 @@
 
 namespace task
 {   
-    bool Solver::solve(const std::vector<cv::Point3f> & obj_points, const std::vector<cv::Point2f> & armor_points)
+    bool Solver::solve( const std::vector<cv::Point2f> & armor_points, 
+                        const std::vector<cv::Point3f> & obj_points)
     {
         cv::solvePnP(obj_points, armor_points, camera_matrix, distort_coeffs, r_vec, t_vec);
         double x, y, z;
@@ -11,6 +12,7 @@ namespace task
         y = t_vec.at<double>(1, 0);
         z = t_vec.at<double>(2, 0);
         six_dofs.position = cv::Vec3d(x, y, z);
+        bool euler_ok = Solver::vec2euler();
         return 1;
     }
 

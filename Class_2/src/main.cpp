@@ -8,19 +8,43 @@ int main()
 {
     //  以下同Class_1(Detector、Solver)
     cv::Mat img;
-    img = cv::imread("vision/picture.jpg");
+    //img = cv::imread("vision/picture.jpg");
+    cv::VideoCapture cap("vision/position.mov");
 
-    task::Detector detector;
+    while(true)
+    {
+        cap >> img;
+        if(!img.empty())
+        {
+
+            task::Detector detector;
     
-    std::vector<task::Armor> armors;
+            std::vector<task::Armor> armors;
 
-    armors = detector.detect(img);
+            armors = detector.detect(img);
+            if(!armors.empty())
+            {
+                auto armor = armors.front();
 
-    //  卡尔曼滤波部分
+                task::Solver solver;
+                solver.solve(armor.points);
 
-    cv::resize(img, img, cv::Size(0, 0), 0.5, 0.5);
-    cv::imshow("Result", img);
+                task::SixDofs six_dofs = solver.get6dof();
+                tools::draw_armor(img, armor.points);
+            }
+            cv::resize(img, img, cv::Size(0, 0), 0.7, 0.7);
+            cv::imshow("Result", img);
 
-    cv::waitKey(0);
+        }else{
+            break;
+        }
+        
+
+        //  卡尔曼滤波部分
+
+        if(cv::waitKey(17) == 'q')break;
+    }
+
+    
     return 0;
 }

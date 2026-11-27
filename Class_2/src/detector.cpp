@@ -10,7 +10,7 @@ namespace task
 
     // 进行二值化
     cv::Mat binary_img;
-    cv::threshold(gray_img, binary_img, 170, 255, cv::THRESH_BINARY);
+    cv::threshold(gray_img, binary_img, 100, 255, cv::THRESH_BINARY);
 
     // 获取轮廓点
     std::vector<std::vector<cv::Point>> contours;
