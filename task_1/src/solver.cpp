@@ -12,9 +12,10 @@ namespace task
         y = t_vec.at<double>(1, 0);
         z = t_vec.at<double>(2, 0);
         six_dofs.position = cv::Vec3d(x, y, z);//将平移向量存入six_dofs.position
-        //似乎缺少对旋转向量的处理逻辑
 
 
+        cv::Rodrigues(r_vec, r_mat);//将旋转向量转换为旋转矩阵存入rmat
+        mat2euler(r_mat);
 
 
         return 1;
@@ -28,8 +29,9 @@ namespace task
             std::cerr << "[Solver] R'Vector error!" << std::endl; 
             return 0;
         }
-        //这里缺少从旋转向量到旋转矩阵的转换逻辑
 
+
+        cv::Rodrigues(rvec,r_mat);//将转换结果存入r_mat中
 
 
         return 1;
@@ -43,7 +45,7 @@ namespace task
             std::cerr << "[Solver] R'Mat error" << std::endl;
             return 0;
         }
-        cv::Mat rmat;
+       // cv::Mat rmat;
 
         double roll, pitch, yaw;
         yaw = 0;
@@ -51,13 +53,38 @@ namespace task
         roll = 0;
 
         //这里缺少方位角的来源与处理
+        double axis_x = Rmat.at<double>(0, 0);
+        double axis_y = Rmat.at<double>(1, 0);
+        double axis_z = Rmat.at<double>(2, 0);
+
+        pitch = atan2(-axis_z,sqrt(axis_y*axis_y+axis_x*axis_x));
+        if (sqrt(axis_y*axis_y+axis_x*axis_x)>1e-6)
+        {
+            yaw = atan2(axis_y,axis_x);
+
+            roll = atan2(Rmat.at<double>(2,1),Rmat.at<double>(2,2));
+        }else
+        {
+            yaw = atan2(-Rmat.at<double>(0,1),Rmat.at<double>(1,1));
+            roll = 0;
+        }
+
+
 
 
         six_dofs.euler = cv::Vec3d(yaw * RAD2DEG, pitch * RAD2DEG, roll * RAD2DEG);//将弧度转换为角度存入six_dofs.euler
         return 1;    
     }
 
-    bool Solver::vec2euler()//这个函数需要将向量转换为欧拉角,未编写逻辑
+    bool Solver::vec2euler()
     {
+        if(r_vec.empty()) {
+           std:: cout<<"[Solver] R'Vector error!"<<std::endl;
+            return 0;
+        }
+
+        cv::Rodrigues(r_vec, r_mat);
+        return  mat2euler(r_mat);
+
     }
 }

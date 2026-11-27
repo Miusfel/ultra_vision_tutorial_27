@@ -29,10 +29,26 @@ int main()
             //  4.可视化x, y, z, yaw, pitch, roll和识别出的armor
 
             //  示例
+
+            task::Solver aim;
+            if (!aim.solve(task::object_points, armor.points))
+                continue;
+            auto dofs = aim.get6dof();
+            tool::draw_armor(img, armor.points);
+            tool::show_gui(
+                          img,
+                        fmt::format("location: x={:.3f} y={:.3f} z={:.3f}",
+                         dofs.position[0], dofs.position[1], dofs.position[2]),
+                              cv::Point(10, 90)
+                         );
+
+
+
             tool::show_gui(img,
                         fmt::format("Euler:  yaw{: .2f} pitch{: .2f} roll{: .2f}", 
                         dofs.euler[0], dofs.euler[1], dofs.euler[2]), 
                         cv::Point2f(10, 50));
+            cv::imshow("image", img);
             if(cv::waitKey(15) == 'q')
             {
                 break;
