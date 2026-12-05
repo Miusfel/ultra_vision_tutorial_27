@@ -1,5 +1,7 @@
 #include "../include/kalman.hpp"
 
+#include "../include/img_tools.hpp"
+
 namespace task
 {
 
@@ -99,6 +101,39 @@ void Kalman::update(double z)
     y_ = y;
     nis_ = y * y / S;
     frames_++;
+}
+
+
+void Kalman::drawPrediction(cv::Mat & img, const cv::Mat & rvec, const cv::Mat & tvec, double tau,
+                            const cv::Mat & K, const cv::Mat & D,
+                            const std::vector<cv::Point3f> & object_points,
+                            const cv::Scalar & color, const std::string & label) const
+{
+    if (!inited_ || rvec.empty() || tvec.empty())
+        return;
+
+    // 只外推横向 x，其余两个方向沿用最近一次观测
+    cv::Mat t_pred = tvec.clone();
+    t_pred.at<double>(0, 0) = predictPosition(tau);
+
+    std::vector<cv::Point2f> pts;
+    cv::projectPoints(object_points, rvec, t_pred, K, D, pts);
+
+    // 从"最近一次观测到的中心"到"预测中心"画一条箭头，方向就是预测的运动方向
+    std::vector<cv::Point3f> origin{cv::Point3f(0.f, 0.f, 0.f)};
+    std::vector<cv::Point2f> c_obs;
+    cv::projectPoints(origin, rvec, tvec, K, D, c_obs);
+
+    cv::Point2f c_pred(0.f, 0.f);
+    for (const auto & p : pts) c_pred += p;
+    c_pred *= 0.25f;
+
+    if (c_obs.size() == 1 && cv::norm(c_pred - c_obs[0]) > 3.0f) {
+        cv::arrowedLine(img, c_obs[0], c_pred, color, 2, cv::LINE_AA, 0, 0.10);
+        cv::drawMarker(img, cv::Point(c_obs[0]), color, cv::MARKER_TILTED_CROSS, 10, 1, cv::LINE_AA);
+    }
+
+    tools::draw_predicted_armor(img, pts, color, label);
 }
 
 }  // namespace task

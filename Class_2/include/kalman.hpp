@@ -2,6 +2,7 @@
 #define KALMAN_HPP
 
 #include <cmath>
+#include <vector>
 #include <opencv2/opencv.hpp>
 
 namespace task
@@ -35,6 +36,15 @@ public:
     double innovation() const { return y_; }
     double nis() const { return nis_; }
     long long frames() const { return frames_; }
+
+    // tau 秒后的预测位置（不改状态，用于外推 / 画预测框）
+    double predictPosition(double tau) const { return inited_ ? x_(0) + x_(1) * tau : x_(0); }
+    
+    void drawPrediction(cv::Mat & img, const cv::Mat & rvec, const cv::Mat & tvec, double tau,
+                        const cv::Mat & K, const cv::Mat & D,
+                        const std::vector<cv::Point3f> & object_points,
+                        const cv::Scalar & color = cv::Scalar(255, 255, 0),
+                        const std::string & label = "pred") const;
 
     void setQR(double q, double r) { q_ = q; r_ = r; }
     void setMaxGap(double g) { max_gap_ = g; }

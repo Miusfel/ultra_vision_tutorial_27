@@ -14,6 +14,7 @@ namespace
 
 const int   MAX_HISTORY = 240;     // 曲线上最多保留多少帧
 const double RESET_GAP  = 0.30;    // 丢帧超过这么多秒就重置滤波器
+const double PREDICT_AHEAD = 0.10; // 预测框往前看多少秒（可用 argv[7] 覆盖）
 
 void draw_history(cv::Mat & img, const std::deque<double> & zs,
                   const std::deque<double> & xs, const std::deque<char> & valid)
@@ -62,6 +63,7 @@ int main(int argc, char ** argv)
     const double q_arg = argc > 4 ? std::atof(argv[4]) : 8.0;
     const double r_arg = argc > 5 ? std::atof(argv[5]) : 6.0e-3;
     const double gap_arg = argc > 6 ? std::atof(argv[6]) : 0.35;
+    const double tau = argc > 7 ? std::atof(argv[7]) : PREDICT_AHEAD;
 
     cv::VideoCapture cap(input);
     if (!cap.isOpened()) {
@@ -82,6 +84,7 @@ int main(int argc, char ** argv)
     std::deque<double> zs, xs;
     std::deque<char> valid;
 
+    cv::Mat last_rvec, last_tvec;   // 最近一次被接受的位姿，用来画预测框
     int frame = 0, detected = 0, coasted = 0, rejected = 0, resets = 0;
     int last_seen = -10000, reject_streak = 0;
     while (true) {
@@ -110,6 +113,8 @@ int main(int argc, char ** argv)
             kf.predict();                       // 每帧都先预测
             if (ok && kf.accept(z)) {
                 kf.update(z);                   // 观测通过门限：修正
+                last_rvec = solver.getRvec().clone();
+                last_tvec = solver.getTvec().clone();
                 last_seen = frame;
                 reject_streak = 0;
                 used = true;
@@ -149,6 +154,18 @@ int main(int argc, char ** argv)
                              kf.nis() > 5.99 ? cv::Scalar(60, 60, 255) : cv::Scalar(200, 200, 200));
         }
 
+        // 预测框：虚线画在"tau 秒后"的位置，和实线观测框对照
+        if (kf.inited() && !last_tvec.empty() && tau > 0.0) {   // tau<=0 可关掉预测框
+            char lbuf[32];
+            std::snprintf(lbuf, sizeof(lbuf), "pred +%.0f ms", tau * 1000.0);
+            kf.drawPrediction(img, last_rvec, last_tvec, tau, task::camera_matrix,
+                             task::distort_coeffs, task::object_points,
+                             cv::Scalar(0, 255, 255), lbuf);
+        }
+
+        if (!kf.inited())
+            tools::draw_text(img, "track lost", {16, 40}, 0.7, cv::Scalar(80, 80, 255));
+
         if (kf.inited()) {
             zs.push_back(ok ? z : (zs.empty() ? 0.0 : zs.back()));
             xs.push_back(kf.position());
@@ -161,7 +178,7 @@ int main(int argc, char ** argv)
             cv::Mat view = img.clone();
             cv::resize(view, view, cv::Size(0, 0), 0.7, 0.7);
             cv::imshow("Result", view);
-            if (cv::waitKey(18) == 'q')
+            if (cv::waitKey(0) == 'q')
                 break;
         }
         frame++;
